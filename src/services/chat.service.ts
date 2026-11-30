@@ -799,10 +799,7 @@ export class ChatService {
   }
 
   handleHackerNewsReferences(content: string) {
-    const text = splitOutsideCode(content)
-      .filter(({ code }) => !code)
-      .map(({ text: part }) => part)
-      .join('\n');
+    const text = zulipTextOutsideCode(content, { skipQuotes: true });
     const ids = [...text.matchAll(/https?:\/\/news\.ycombinator\.com\/item\?id=(\d+)/g)].map(([, id]) => id);
     return [...new Set(ids)].slice(0, MAX_ZULIP_HACKER_NEWS_REFERENCES);
   }

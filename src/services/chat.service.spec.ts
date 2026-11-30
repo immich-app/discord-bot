@@ -2765,7 +2765,7 @@ describe('Bot test', () => {
         );
       });
 
-      it('should post nothing for an item the API cannot read, a deleted one or a link Zulip renders as code', async () => {
+      it('should post nothing for an item the API cannot read, a deleted one, or a link Zulip renders as code or quotes', async () => {
         fetchMock
           .mockResolvedValueOnce(item(null))
           .mockResolvedValueOnce(item({ ...story, id: 2, deleted: true }))
@@ -2780,6 +2780,11 @@ describe('Bot test', () => {
               '```\nhttps://news.ycombinator.com/item?id=4\n```',
               '~~~\nhttps://news.ycombinator.com/item?id=5\n~~~',
               'and `https://news.ycombinator.com/item?id=6` inline',
+              '```quote\nhttps://news.ycombinator.com/item?id=7\n```',
+              '',
+              '    https://news.ycombinator.com/item?id=8',
+              '',
+              '```\nhttps://news.ycombinator.com/item?id=9',
             ].join('\n'),
           }),
         );
