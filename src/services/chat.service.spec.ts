@@ -2707,6 +2707,116 @@ describe('Bot test', () => {
       });
     });
 
+    describe('Hacker News embeds', () => {
+      const item = (fields: object | null) => ({ json: () => Promise.resolve(fields) });
+      const story = {
+        id: 1,
+        type: 'story',
+        by: 'pg',
+        time: 1_764_460_800,
+        title: 'Show HN: Immich',
+        url: 'https://www.immich.app/blog',
+        score: 42,
+        descendants: 7,
+      };
+
+      it('should describe a story from the Hacker News API, its link and its numbers', async () => {
+        fetchMock.mockResolvedValueOnce(item(story));
+
+        await sut.onZulipMessage(zulipMessage({ content: 'look https://news.ycombinator.com/item?id=1' }));
+
+        expect(fetchMock).toHaveBeenCalledWith('https://hacker-news.firebaseio.com/v0/item/1.json', {
+          signal: expect.any(AbortSignal),
+        });
+        expect(zulipMock.sendMessage).toHaveBeenCalledWith({
+          stream: 107,
+          topic: 'thumbnails',
+          content: [
+            '**[Show HN&#58; Immich](https://news.ycombinator.com/item?id=1)** · 42 points · 7 comments · by pg · 2025-11-30',
+            '> [immich.app](https://www.immich.app/blog)',
+            '',
+          ].join('\n'),
+        });
+      });
+
+      it('should quote the text of an Ask HN post or a comment, decoded, escaped and cut', async () => {
+        fetchMock
+          .mockResolvedValueOnce(
+            item({ ...story, url: undefined, title: 'Ask HN: Backups?', text: 'Q&#x27;s<p>@**all** ok' }),
+          )
+          .mockResolvedValueOnce(
+            item({ id: 2, type: 'comment', by: 'dang', time: 1_764_460_800, text: 'x'.repeat(600) }),
+          );
+
+        await sut.onZulipMessage(
+          zulipMessage({ content: 'https://news.ycombinator.com/item?id=1 https://news.ycombinator.com/item?id=2' }),
+        );
+
+        expect(zulipMock.sendMessage.mock.calls[0][0].content).toBe(
+          [
+            '**[Ask HN&#58; Backups?](https://news.ycombinator.com/item?id=1)** · 42 points · 7 comments · by pg · 2025-11-30',
+            "> Q's",
+            '> &#64;&#42;&#42;all&#42;&#42; ok',
+            '',
+            '**[Comment by dang](https://news.ycombinator.com/item?id=2)** on Hacker News · 2025-11-30',
+            `> ${'x'.repeat(500)}…`,
+            '',
+          ].join('\n'),
+        );
+      });
+
+      it('should post nothing for an item the API cannot read, a deleted one, or a link Zulip renders as code or quotes', async () => {
+        fetchMock
+          .mockResolvedValueOnce(item(null))
+          .mockResolvedValueOnce(item({ ...story, id: 2, deleted: true }))
+          .mockRejectedValueOnce(new Error('timeout'));
+
+        await sut.onZulipMessage(
+          zulipMessage({
+            content: [
+              'https://news.ycombinator.com/item?id=1',
+              'https://news.ycombinator.com/item?id=2',
+              'https://news.ycombinator.com/item?id=3',
+              '```\nhttps://news.ycombinator.com/item?id=4\n```',
+              '~~~\nhttps://news.ycombinator.com/item?id=5\n~~~',
+              'and `https://news.ycombinator.com/item?id=6` inline',
+              '```quote\nhttps://news.ycombinator.com/item?id=7\n```',
+              '',
+              '    https://news.ycombinator.com/item?id=8',
+              '',
+              '```\nhttps://news.ycombinator.com/item?id=9',
+            ].join('\n'),
+          }),
+        );
+
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        expect(zulipMock.sendMessage).not.toHaveBeenCalled();
+      });
+
+      it('should decode HTML entities in the title and the author before escaping them', async () => {
+        fetchMock.mockResolvedValueOnce(item({ ...story, url: undefined, title: 'Tom&#x27;s &amp; co', by: 'a&lt;b' }));
+
+        await sut.onZulipMessage(zulipMessage({ content: 'https://news.ycombinator.com/item?id=1' }));
+
+        expect(zulipMock.sendMessage.mock.calls[0][0].content.split('\n')[0]).toBe(
+          "**[Tom's & co](https://news.ycombinator.com/item?id=1)** · 42 points · 7 comments · by a&#60;b · 2025-11-30",
+        );
+      });
+
+      it('should look up each item once and at most five', async () => {
+        fetchMock.mockImplementation(() => Promise.resolve(item(story)));
+        const ids = [1, 1, 2, 3, 4, 5, 6];
+
+        await sut.onZulipMessage(
+          zulipMessage({ content: ids.map((id) => `https://news.ycombinator.com/item?id=${id}`).join(' ') }),
+        );
+
+        expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
+          [1, 2, 3, 4, 5].map((id) => `https://hacker-news.firebaseio.com/v0/item/${id}.json`),
+        );
+      });
+    });
+
     it('should put every expansion of one message in one reply, GitHub first', async () => {
       await sut.onZulipMessage(zulipMessage({ content: 'https://x.com/immich/status/1 fixes #4242' }));
 
