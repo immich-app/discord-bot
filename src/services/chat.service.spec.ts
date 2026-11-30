@@ -2765,7 +2765,7 @@ describe('Bot test', () => {
         );
       });
 
-      it('should post nothing for an item the API cannot read, a deleted one or a link in a code block', async () => {
+      it('should post nothing for an item the API cannot read, a deleted one or a link Zulip renders as code', async () => {
         fetchMock
           .mockResolvedValueOnce(item(null))
           .mockResolvedValueOnce(item({ ...story, id: 2, deleted: true }))
@@ -2778,12 +2778,24 @@ describe('Bot test', () => {
               'https://news.ycombinator.com/item?id=2',
               'https://news.ycombinator.com/item?id=3',
               '```\nhttps://news.ycombinator.com/item?id=4\n```',
+              '~~~\nhttps://news.ycombinator.com/item?id=5\n~~~',
+              'and `https://news.ycombinator.com/item?id=6` inline',
             ].join('\n'),
           }),
         );
 
         expect(fetchMock).toHaveBeenCalledTimes(3);
         expect(zulipMock.sendMessage).not.toHaveBeenCalled();
+      });
+
+      it('should decode HTML entities in the title and the author before escaping them', async () => {
+        fetchMock.mockResolvedValueOnce(item({ ...story, url: undefined, title: 'Tom&#x27;s &amp; co', by: 'a&lt;b' }));
+
+        await sut.onZulipMessage(zulipMessage({ content: 'https://news.ycombinator.com/item?id=1' }));
+
+        expect(zulipMock.sendMessage.mock.calls[0][0].content.split('\n')[0]).toBe(
+          "**[Tom's & co](https://news.ycombinator.com/item?id=1)** · 42 points · 7 comments · by a&#60;b · 2025-11-30",
+        );
       });
 
       it('should look up each item once and at most five', async () => {

@@ -135,11 +135,11 @@ const embedHackerNews = async (id: string) => {
     }
     const link = `https://news.ycombinator.com/item?id=${item.id}`;
     const date = item.time ? ` · ${new Date(item.time * 1000).toISOString().slice(0, 10)}` : '';
-    const by = escapeZulipInline(item.by ?? 'unknown');
+    const by = escapeZulipInline(hackerNewsText(item.by ?? 'unknown'));
     const header =
       item.type === 'comment'
         ? `**[Comment by ${by}](${link})** on Hacker News${date}`
-        : `**[${escapeZulipInline(item.title ?? 'Hacker News')}](${link})** · ${item.score ?? 0} points · ${item.descendants ?? 0} comments · by ${by}${date}`;
+        : `**[${escapeZulipInline(hackerNewsText(item.title ?? 'Hacker News'))}](${link})** · ${item.score ?? 0} points · ${item.descendants ?? 0} comments · by ${by}${date}`;
     const text = item.text ? hackerNewsText(item.text).trim() : '';
     const excerpt = text.length > HACKER_NEWS_MAX_LENGTH ? `${text.slice(0, HACKER_NEWS_MAX_LENGTH).trimEnd()}…` : text;
     const url = item.url && /^https?:\/\/[^\s()<>[\]]+$/.test(item.url) ? item.url : undefined;
@@ -799,9 +799,11 @@ export class ChatService {
   }
 
   handleHackerNewsReferences(content: string) {
-    const ids = [
-      ...content.replaceAll(/```.*?```/gs, '').matchAll(/https?:\/\/news\.ycombinator\.com\/item\?id=(\d+)/g),
-    ].map(([, id]) => id);
+    const text = splitOutsideCode(content)
+      .filter(({ code }) => !code)
+      .map(({ text: part }) => part)
+      .join('\n');
+    const ids = [...text.matchAll(/https?:\/\/news\.ycombinator\.com\/item\?id=(\d+)/g)].map(([, id]) => id);
     return [...new Set(ids)].slice(0, MAX_ZULIP_HACKER_NEWS_REFERENCES);
   }
 
