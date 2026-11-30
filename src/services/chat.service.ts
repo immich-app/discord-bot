@@ -90,6 +90,71 @@ const embedTweet = async (link: string) => {
   }
 };
 
+const HACKER_NEWS_TIMEOUT_MS = 5000;
+const HACKER_NEWS_MAX_LENGTH = 500;
+const MAX_ZULIP_HACKER_NEWS_REFERENCES = 5;
+
+type HackerNewsItem = {
+  id: number;
+  type: string;
+  by?: string;
+  time?: number;
+  title?: string;
+  url?: string;
+  text?: string;
+  score?: number;
+  descendants?: number;
+  deleted?: boolean;
+  dead?: boolean;
+};
+
+const HTML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+const hackerNewsText = (html: string) =>
+  html
+    .replaceAll(/<p>/gi, '\n')
+    .replaceAll(/<[^>]*>/g, '')
+    .replaceAll(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, code: string) => {
+      if (code.startsWith('#x') || code.startsWith('#X')) {
+        return String.fromCodePoint(Number.parseInt(code.slice(2), 16));
+      }
+      if (code.startsWith('#')) {
+        return String.fromCodePoint(Number.parseInt(code.slice(1), 10));
+      }
+      return HTML_ENTITIES[code.toLowerCase()] ?? entity;
+    });
+
+const embedHackerNews = async (id: string) => {
+  try {
+    const response = await fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, {
+      signal: AbortSignal.timeout(HACKER_NEWS_TIMEOUT_MS),
+    });
+    const item = (await response.json()) as HackerNewsItem | null;
+    if (!item || item.deleted || item.dead) {
+      return;
+    }
+    const link = `https://news.ycombinator.com/item?id=${item.id}`;
+    const date = item.time ? ` · ${new Date(item.time * 1000).toISOString().slice(0, 10)}` : '';
+    const by = escapeZulipInline(item.by ?? 'unknown');
+    const header =
+      item.type === 'comment'
+        ? `**[Comment by ${by}](${link})** on Hacker News${date}`
+        : `**[${escapeZulipInline(item.title ?? 'Hacker News')}](${link})** · ${item.score ?? 0} points · ${item.descendants ?? 0} comments · by ${by}${date}`;
+    const text = item.text ? hackerNewsText(item.text).trim() : '';
+    const excerpt = text.length > HACKER_NEWS_MAX_LENGTH ? `${text.slice(0, HACKER_NEWS_MAX_LENGTH).trimEnd()}…` : text;
+    const url = item.url && /^https?:\/\/[^\s()<>[\]]+$/.test(item.url) ? item.url : undefined;
+    return [
+      header,
+      ...(url ? [`> [${escapeZulipInline(new URL(url).hostname.replace(/^www\./, ''))}](${url})`] : []),
+      ...(excerpt ? excerpt.split('\n').map((line) => `> ${escapeZulipInline(line)}`) : []),
+      // Ends the quote; Zulip folds the next line into it otherwise.
+      '',
+    ].join('\n');
+  } catch {
+    return;
+  }
+};
+
 export const hasBlacklistedUrl = (urls: string[]) =>
   urls.some((url) => PREVIEW_BLACKLIST.some((blacklist) => url.startsWith(blacklist)));
 
@@ -505,12 +570,15 @@ export class ChatService {
     ]
       .sort((a, b) => a.index - b.index)
       .slice(0, MAX_ZULIP_FILE_REFERENCES);
-    const [githubSnippets, gitlabSnippets, links, tweets] = await Promise.all([
+    const [githubSnippets, gitlabSnippets, links, tweets, stories] = await Promise.all([
       this.handleGithubFileReferences(content, true, firstPermalinks.filter(({ host }) => host === 'github').length),
       this.handleGitlabFileReferences(content, firstPermalinks.filter(({ host }) => host === 'gitlab').length),
       this.handleGithubThreadReferences({ content, scope }, true),
       this.handleTwitterReferences(content).then((links) =>
         Promise.all(links.map(async (link) => [link, await embedTweet(link)].map(neutraliseZulipMentions))),
+      ),
+      Promise.all(this.handleHackerNewsReferences(content).map((id) => embedHackerNews(id))).then((embeds) =>
+        embeds.flatMap((embed) => (embed ? [neutraliseZulipMentions(embed)] : [])),
       ),
     ]);
     const parts = [...githubSnippets, ...gitlabSnippets, ...links.parts.map(neutraliseZulipMentions)];
@@ -523,6 +591,13 @@ export class ChatService {
         parts.push(embed);
       } else {
         parts.push(link);
+      }
+    }
+    for (const story of stories) {
+      const length = [...story].length + 1;
+      if (length <= budget) {
+        budget -= length;
+        parts.push(story);
       }
     }
     return { parts, pullRequests: links.pullRequests };
@@ -721,6 +796,13 @@ export class ChatService {
       this.logger.log('Could not fetch search results from GitHub');
       return [];
     }
+  }
+
+  handleHackerNewsReferences(content: string) {
+    const ids = [
+      ...content.replaceAll(/```.*?```/gs, '').matchAll(/https?:\/\/news\.ycombinator\.com\/item\?id=(\d+)/g),
+    ].map(([, id]) => id);
+    return [...new Set(ids)].slice(0, MAX_ZULIP_HACKER_NEWS_REFERENCES);
   }
 
   async handleTwitterReferences(content: string) {
