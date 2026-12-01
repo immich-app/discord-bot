@@ -78,7 +78,8 @@ const embedTweet = async (link: string) => {
     const media = tweet.media?.all?.[0];
     return [
       `**[${author}](https://x.com/${user}/status/${id})** · ${new Date(tweet.created_at).toISOString().slice(0, 10)}`,
-      ...text.split('\n').map((line) => `> ${escapeZulipInline(line)}`),
+      // Image-only tweets have no text; an empty quote renders as a lone ">".
+      ...(text.trim() ? text.split('\n').map((line) => `> ${escapeZulipInline(line)}`) : []),
       // Ends the quote; Zulip folds the next line into it otherwise.
       '',
       // Below the quote, because Zulip doesn't preview images linked inside one.
