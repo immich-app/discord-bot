@@ -351,6 +351,7 @@ export class DatabaseRepository implements IDatabaseRepository {
           .doUpdateSet((eb) => ({
             kind: eb.ref('excluded.kind'),
             updatedAt: eb.ref('excluded.updatedAt'),
+            bot: eb.ref('excluded.bot'),
             removed: false,
           }))
           .where((eb) =>

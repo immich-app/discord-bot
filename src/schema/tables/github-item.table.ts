@@ -25,6 +25,10 @@ export class GithubItemTable {
   @Column({ type: 'timestamp with time zone' })
   updatedAt!: Timestamp;
 
+  /** Opened by a bot (GitHub's user `type` is `Bot`), so a bare `#1234` prefers another repository's item of that number. */
+  @Column({ type: 'boolean', default: false })
+  bot!: Generated<boolean>;
+
   /** Deleted or transferred, so no item: the row stays so that a late event cannot bring it back. */
   @Column({ type: 'boolean', default: false })
   removed!: Generated<boolean>;

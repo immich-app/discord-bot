@@ -1039,7 +1039,12 @@ export class ChatService {
         index: scope.repositories.findIndex((candidate) => sameRepository(candidate, fullName(item))),
       }))
       .filter(({ index }) => index !== -1)
-      .sort((a, b) => b.item.updatedAt.getTime() - a.item.updatedAt.getTime() || a.index - b.index);
+      .sort(
+        (a, b) =>
+          Number(a.item.bot) - Number(b.item.bot) ||
+          b.item.updatedAt.getTime() - a.item.updatedAt.getTime() ||
+          a.index - b.index,
+      );
     const repository = named ?? (newest && scope.repositories[newest.index]);
     if (!repository) {
       return;

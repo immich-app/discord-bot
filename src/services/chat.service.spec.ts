@@ -2092,7 +2092,8 @@ describe('Bot test', () => {
     number: number,
     kind: GithubItemKind,
     updatedAt: Date,
-  ): GithubItem => ({ organization, repository, number, kind, updatedAt, removed: false });
+    bot = false,
+  ): GithubItem => ({ organization, repository, number, kind, updatedAt, bot, removed: false });
 
   describe('init', () => {
     afterEach(() => {
@@ -2950,6 +2951,7 @@ describe('Bot test', () => {
             number: 4242,
             kind: GithubItemKind.PullRequest,
             updatedAt: new Date(),
+            bot: false,
             removed: false,
           },
         ]);
@@ -3187,6 +3189,41 @@ describe('Bot test', () => {
       await send('#12');
 
       expect(databaseMock.getGithubItemsByNumber).toHaveBeenCalledExactlyOnceWith(12);
+      expect(githubMock.getIssueOrPrMessage).toHaveBeenCalledExactlyOnceWith(
+        'immich-app',
+        'immich',
+        12,
+        undefined,
+        true,
+      );
+    });
+
+    it("should send a bare #N to a person's item before a bot's, however recently the bot's was updated", async () => {
+      await setUp({ groups: [FHS, IMMICH], streamGroups: ['fhs', 'immich'] });
+      databaseMock.getGithubItemsByNumber.mockResolvedValue([
+        item('immich-app', 'immich', 12, GithubItemKind.PullRequest, new Date(), true),
+        item('futo-org', 'fhs-web', 12, GithubItemKind.PullRequest, weeksAgo(4)),
+      ]);
+
+      await send('#12');
+
+      expect(githubMock.getIssueOrPrMessage).toHaveBeenCalledExactlyOnceWith(
+        'futo-org',
+        'fhs-web',
+        12,
+        undefined,
+        true,
+      );
+    });
+
+    it("should still send a bare #N to a bot's item when it is the only one in the stream repositories", async () => {
+      await setUp({ groups: [FHS, IMMICH], streamGroups: ['fhs', 'immich'] });
+      databaseMock.getGithubItemsByNumber.mockResolvedValue([
+        item('immich-app', 'immich', 12, GithubItemKind.PullRequest, new Date(), true),
+      ]);
+
+      await send('#12');
+
       expect(githubMock.getIssueOrPrMessage).toHaveBeenCalledExactlyOnceWith(
         'immich-app',
         'immich',
@@ -3723,6 +3760,7 @@ describe('Bot test', () => {
             number: 7,
             kind: GithubItemKind.Issue,
             updatedAt: new Date(),
+            bot: false,
             removed: false,
           },
         ]);
