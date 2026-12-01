@@ -155,9 +155,9 @@ const embedHackerNews = async (id: string) => {
   }
 };
 
-const BOT_ITEM_HANDICAP_MS = 7 * 24 * 60 * 60 * 1000;
+const BOT_ITEM_HANDICAP_MS = 24 * 60 * 60 * 1000;
 
-/** A bot's item counts as a week older than it is, so Renovate's rebases lose to a person's recent item but not an old one. */
+/** A bot's item counts as a day older than it is, so Renovate's rebases lose to a person's recent item but not an old one. */
 const resolutionTime = (item: GithubItem) => item.updatedAt.getTime() - (item.bot ? BOT_ITEM_HANDICAP_MS : 0);
 
 export const hasBlacklistedUrl = (urls: string[]) =>

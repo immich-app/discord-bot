@@ -401,7 +401,7 @@ const HELP_FOR_EVERYONE = [
 ].join('\n');
 
 const bareNumbers = (kind: string) =>
-  `A bare \`#1234\` goes to the repository of the ${kind}'s groups whose pull request, issue or discussion of that number I have seen activity on last (a bot's, such as Renovate's, counting as a week older), which only a GitHub repository of \`immich-app\` or \`futo-org\` can be; a GitLab project or another repository needs \`name#1234\` or a link.`;
+  `A bare \`#1234\` goes to the repository of the ${kind}'s groups whose pull request, issue or discussion of that number I have seen activity on last (a bot's, such as Renovate's, counting as a day older), which only a GitHub repository of \`immich-app\` or \`futo-org\` can be; a GitLab project or another repository needs \`name#1234\` or a link.`;
 
 const BARE_NUMBERS = bareNumbers('stream');
 

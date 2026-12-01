@@ -3198,11 +3198,11 @@ describe('Bot test', () => {
       );
     });
 
-    it("should send a bare #N to a person's item updated within a week before a bot's updated since", async () => {
+    it("should send a bare #N to a person's item updated within a day before a bot's updated since", async () => {
       await setUp({ groups: [FHS, IMMICH], streamGroups: ['fhs', 'immich'] });
       databaseMock.getGithubItemsByNumber.mockResolvedValue([
         item('immich-app', 'immich', 12, GithubItemKind.PullRequest, new Date(), true),
-        item('futo-org', 'fhs-web', 12, GithubItemKind.PullRequest, weeksAgo(0.5)),
+        item('futo-org', 'fhs-web', 12, GithubItemKind.PullRequest, new Date(Date.now() - 12 * 60 * 60 * 1000)),
       ]);
 
       await send('#12');
@@ -3216,11 +3216,11 @@ describe('Bot test', () => {
       );
     });
 
-    it("should send a bare #N to a fresh bot's item before a person's from two weeks ago", async () => {
+    it("should send a bare #N to a fresh bot's item before a person's from two days ago", async () => {
       await setUp({ groups: [FHS, IMMICH], streamGroups: ['fhs', 'immich'] });
       databaseMock.getGithubItemsByNumber.mockResolvedValue([
         item('immich-app', 'immich', 12, GithubItemKind.PullRequest, new Date(), true),
-        item('futo-org', 'fhs-web', 12, GithubItemKind.PullRequest, weeksAgo(2)),
+        item('futo-org', 'fhs-web', 12, GithubItemKind.PullRequest, new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)),
       ]);
 
       await send('#12');
