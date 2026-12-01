@@ -2674,6 +2674,21 @@ describe('Bot test', () => {
         );
       });
 
+      it('should skip the quote for a tweet without text, so only its media follows the header', async () => {
+        fetchMock.mockResolvedValueOnce(tweet({ text: '' }));
+
+        await sut.onZulipMessage(zulipMessage({ content: 'https://x.com/immich/status/1' }));
+
+        expect(zulipMock.sendMessage.mock.calls[0][0].content).toBe(
+          [
+            '**[Immich &#40;&#64;immich&#41;](https://x.com/immich/status/1)** · 2022-10-05',
+            '',
+            '[image](https://pbs.twimg.com/media/a.jpg)',
+            '',
+          ].join('\n'),
+        );
+      });
+
       it("should fall back to links for the tweets that would push the reply past Zulip's limit", async () => {
         fetchMock.mockImplementation(() => Promise.resolve(tweet({ text: '*'.repeat(1500), media: undefined })));
         const urls = [1, 2, 3, 4, 5, 6, 7].map((id) => `https://x.com/immich/status/${id}`);
