@@ -79,11 +79,12 @@ const embedTweet = async (link: string) => {
     return [
       `**[${author}](https://x.com/${user}/status/${id})** · ${new Date(tweet.created_at).toISOString().slice(0, 10)}`,
       ...text.split('\n').map((line) => `> ${escapeZulipInline(line)}`),
-      ...(media && /^https:\/\/[^\s()<>[\]]+$/.test(media.url)
-        ? [`> [${media.type === 'photo' ? 'image' : 'video'}](${media.url})`]
-        : []),
       // Ends the quote; Zulip folds the next line into it otherwise.
       '',
+      // Below the quote, because Zulip doesn't preview images linked inside one.
+      ...(media && /^https:\/\/[^\s()<>[\]]+$/.test(media.url)
+        ? [`[${media.type === 'photo' ? 'image' : 'video'}](${media.url})`, '']
+        : []),
     ].join('\n');
   } catch {
     return link;

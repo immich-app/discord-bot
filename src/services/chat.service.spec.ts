@@ -2648,7 +2648,7 @@ describe('Bot test', () => {
           }),
       });
 
-      it('should quote the tweet from the fxtwitter API, its first media item linked, a blank line after each', async () => {
+      it('should quote the tweet from the fxtwitter API, its first media item linked below the quote, a blank line after each', async () => {
         fetchMock.mockResolvedValueOnce(tweet()).mockResolvedValueOnce(tweet({ text: 'Bye', media: undefined }));
 
         await sut.onZulipMessage(
@@ -2664,7 +2664,8 @@ describe('Bot test', () => {
             '**[Immich &#40;&#64;immich&#41;](https://x.com/immich/status/1)** · 2022-10-05',
             '> Hello',
             '> world',
-            '> [image](https://pbs.twimg.com/media/a.jpg)',
+            '',
+            '[image](https://pbs.twimg.com/media/a.jpg)',
             '',
             '**[Immich &#40;&#64;immich&#41;](https://x.com/immich/status/2)** · 2022-10-05',
             '> Bye',
