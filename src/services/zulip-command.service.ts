@@ -156,7 +156,7 @@ const listRepositories = (repositories: string[]) => repositories.map((repositor
 const INSTALLATION_OWNERS = [...Constants.Github.InstallationOwners].map((owner) => `\`${owner}\``).join(' or ');
 
 const bareNumbers = (kind: ExpanderTarget['kind']) =>
-  `A bare \`#1234\` goes to the repository of the ${kind}'s groups whose pull request, issue or discussion of that number I have seen activity on last, which only a GitHub repository of ${INSTALLATION_OWNERS} can be; a GitLab project or another repository needs \`name#1234\` or a link.`;
+  `A bare \`#1234\` goes to the repository of the ${kind}'s groups whose pull request, issue or discussion of that number I have seen activity on last (a bot's, such as Renovate's, counting as a week older), which only a GitHub repository of ${INSTALLATION_OWNERS} can be; a GitLab project or another repository needs \`name#1234\` or a link.`;
 
 const PREFIXES = `\`!1234\` asks for a pull request (a merge request on GitLab) and \`^1234\` for an issue, bare or after a name (\`immich!1234\`), where \`#1234\` takes any kind; \`owner/name!1234\` and \`owner/name^1234\` outside the groups work for ${INSTALLATION_OWNERS} only.`;
 
