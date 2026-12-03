@@ -443,10 +443,11 @@ VALUES ('7,12', 'futo-org/fhs-core', 'Alice')`.execute(trx);
       db.selectFrom('github_item').selectAll().orderBy(['organization', 'repository', 'number']).execute();
 
     const event = (kind: GithubItemKind, updatedAt: string) => ({ ...ITEM, kind, updatedAt });
-    const row = (kind: GithubItemKind, updatedAt: string, removed = false) => ({
+    const row = (kind: GithubItemKind, updatedAt: string, removed = false, bot = false) => ({
       ...ITEM,
       kind,
       updatedAt: new Date(updatedAt),
+      bot,
       removed,
     });
     const record = (removed: boolean, kind: GithubItemKind, updatedAt: string) =>
@@ -467,6 +468,16 @@ VALUES ('7,12', 'futo-org/fhs-core', 'Alice')`.execute(trx);
       await sut.upsertGithubItem(event(GithubItemKind.Issue, updatedAt));
 
       expect(await items()).toEqual([row(GithubItemKind.Issue, updatedAt)]);
+    });
+
+    it("should record a bot's item, and set it from a later event of an item recorded before the column", async () => {
+      await sut.upsertGithubItem({ ...event(GithubItemKind.PullRequest, '2026-10-01T00:00:00Z'), bot: true });
+      expect(await items()).toEqual([row(GithubItemKind.PullRequest, '2026-10-01T00:00:00Z', false, true)]);
+
+      await db.updateTable('github_item').set({ bot: false }).execute();
+      await sut.upsertGithubItem({ ...event(GithubItemKind.PullRequest, '2026-10-02T00:00:00Z'), bot: true });
+
+      expect(await items()).toEqual([row(GithubItemKind.PullRequest, '2026-10-02T00:00:00Z', false, true)]);
     });
 
     it('should leave an item as it is for an older event of its kind', async () => {

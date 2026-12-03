@@ -108,9 +108,9 @@ const ITEM_REMOVING_EVENTS = new Set([
 
 const toGithubItem = (
   { owner, name }: { owner: { login: string }; name: string },
-  { number, updated_at }: { number: number; updated_at: string },
+  { number, updated_at, user }: { number: number; updated_at: string; user?: { type?: string } | null },
   kind: GithubItemKind,
-) => ({ organization: owner.login, repository: name, number, kind, updatedAt: updated_at });
+) => ({ organization: owner.login, repository: name, number, kind, updatedAt: updated_at, bot: user?.type === 'Bot' });
 
 /** The pull request, issue or discussion the event is about, if any. */
 const getEventItem = (event: EmitterWebhookEvent): GithubItemEvent | undefined => {

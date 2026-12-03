@@ -958,6 +958,7 @@ describe(WebhookService.name, () => {
           number: 1234,
           kind: GithubItemKind.PullRequest,
           updatedAt: '2026-01-01T00:00:00Z',
+          bot: false,
         });
         expect(sent()).toEqual({ discord: [], zulip: [] });
       },
@@ -1019,7 +1020,22 @@ describe(WebhookService.name, () => {
         number: 1234,
         kind: GithubItemKind.PullRequest,
         updatedAt: '2026-01-01T00:00:00Z',
+        bot: false,
       });
+    });
+
+    it("should record a bot's pull request as a bot's item", async () => {
+      await sut.onGithub(
+        githubEvent('pull_request', {
+          action: 'synchronize',
+          sender,
+          repository: immichRepo,
+          pull_request: makePullRequest({ user: { login: 'renovate[bot]', type: 'Bot' } }),
+        }),
+        'github-slug',
+      );
+
+      expect(databaseMock.upsertGithubItem).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ bot: true }));
     });
 
     describe('items', () => {
@@ -1039,6 +1055,7 @@ describe(WebhookService.name, () => {
           number: 42,
           kind: GithubItemKind.Issue,
           updatedAt: '2026-01-02T00:00:00Z',
+          bot: false,
         });
       });
 
@@ -1058,6 +1075,7 @@ describe(WebhookService.name, () => {
           ...issueItem,
           kind,
           updatedAt: '2026-01-02T00:00:00Z',
+          bot: false,
         });
         expect(databaseMock.removeGithubItem).not.toHaveBeenCalled();
       });
@@ -1075,6 +1093,7 @@ describe(WebhookService.name, () => {
           number: 7,
           kind: GithubItemKind.Discussion,
           updatedAt: '2026-01-03T00:00:00Z',
+          bot: false,
         });
         expect(databaseMock.removeGithubItem).not.toHaveBeenCalled();
       });
@@ -1094,6 +1113,7 @@ describe(WebhookService.name, () => {
           organization: 'immich-app',
           repository: 'immich-private',
           ...item,
+          bot: false,
         });
         expect(databaseMock.upsertGithubItem).not.toHaveBeenCalled();
       });

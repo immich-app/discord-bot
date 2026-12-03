@@ -157,6 +157,11 @@ const embedHackerNews = async (id: string) => {
   }
 };
 
+const BOT_ITEM_HANDICAP_MS = 24 * 60 * 60 * 1000;
+
+/** A bot's item counts as a day older than it is, so Renovate's rebases lose to a person's recent item but not an old one. */
+const resolutionTime = (item: GithubItem) => item.updatedAt.getTime() - (item.bot ? BOT_ITEM_HANDICAP_MS : 0);
+
 export const hasBlacklistedUrl = (urls: string[]) =>
   urls.some((url) => PREVIEW_BLACKLIST.some((blacklist) => url.startsWith(blacklist)));
 
@@ -1041,7 +1046,7 @@ export class ChatService {
         index: scope.repositories.findIndex((candidate) => sameRepository(candidate, fullName(item))),
       }))
       .filter(({ index }) => index !== -1)
-      .sort((a, b) => b.item.updatedAt.getTime() - a.item.updatedAt.getTime() || a.index - b.index);
+      .sort((a, b) => resolutionTime(b.item) - resolutionTime(a.item) || a.index - b.index);
     const repository = named ?? (newest && scope.repositories[newest.index]);
     if (!repository) {
       return;
