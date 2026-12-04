@@ -822,8 +822,8 @@ export class WebhookService {
       return;
     }
 
-    // we only want this for minor bumps
-    if (version.minor === 0 || version.patch !== 0) {
+    // we want this for minor and major bumps (v4.1.0, v4.0.0 and their RCs), not for patches
+    if (version.patch !== 0 || (version.major === 0 && version.minor === 0)) {
       return;
     }
 

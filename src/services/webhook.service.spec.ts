@@ -2104,6 +2104,55 @@ describe(WebhookService.name, () => {
     });
   });
 
+  describe('handleCreateReleaseNotes', () => {
+    const createdEvent = (tag: string, repository = immichRepo) =>
+      githubEvent('release', {
+        action: 'created',
+        sender,
+        repository,
+        release: makeRelease({ name: tag, tag_name: tag }),
+      });
+
+    beforeEach(() => {
+      outlineMock.searchDocuments.mockResolvedValue([]);
+      outlineMock.createDocument.mockResolvedValue({ id: 'doc-id', url: '/doc/v4.0.0' } as never);
+      outlineMock.shareDocument.mockResolvedValue({ url: 'https://share.example/v4' } as never);
+    });
+
+    it.each(['v4.0.0', 'v4.0.0-rc.0', 'v4.1.0', 'v4.1.0-rc.0'])(
+      'should create notes and a draft thread for %s',
+      async (tag) => {
+        await sut.onGithub(createdEvent(tag), 'github-slug');
+
+        const releaseVersion = tag.split('-', 1)[0];
+        expect(outlineMock.createDocument).toHaveBeenCalledWith(expect.objectContaining({ title: releaseVersion }));
+        expect(discordMock.createThread).toHaveBeenCalledWith(
+          Constants.Discord.Channels.SupportCrewDraftAnnouncements,
+          expect.objectContaining({ name: releaseVersion }),
+        );
+      },
+    );
+
+    it.each(['v4.0.1', 'v4.1.2-rc.1', 'not-a-version'])('should skip %s', async (tag) => {
+      await sut.onGithub(createdEvent(tag), 'github-slug');
+
+      expect(outlineMock.createDocument).not.toHaveBeenCalled();
+      expect(discordMock.createThread).not.toHaveBeenCalled();
+    });
+
+    it.each(['v4.0.0-rc.1', 'v4.0.0'])(
+      'should not create a second draft for %s once rc.0 made the notes',
+      async (tag) => {
+        outlineMock.searchDocuments.mockResolvedValue([{ title: 'v4.0.0' }] as never);
+
+        await sut.onGithub(createdEvent(tag), 'github-slug');
+
+        expect(outlineMock.createDocument).not.toHaveBeenCalled();
+        expect(discordMock.createThread).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   describe('handleWorkflowRunFailure', () => {
     const workflowRunEvent = (conclusion: string, action = 'completed') =>
       githubEvent('workflow_run', {
