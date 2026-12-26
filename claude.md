@@ -40,7 +40,7 @@ Services inject them with `@Inject(IDatabaseRepository)`.
 
 Located in `src/schema/migrations/` with naming pattern `{timestamp}-{description}.ts`. Each exports `up()` and `down()` functions running raw SQL through Kysely. Migrations run automatically on module init via `DatabaseService.runMigrations()`, so every migration must be safe on a populated table.
 
-Tables are declared with `@immich/sql-tools` decorators in `src/schema/tables/`, and a migration is generated from the difference between those declarations and a database that is at the current schema: `npm run build`, then `DB_URL=postgres://... npm run migrations:generate`. The generator writes `src/{timestamp}-Migration.ts`; move it into `src/schema/migrations/` under a descriptive name. To verify one, boot the compiled app once against a scratch database (`uri` in the environment) and check the schema.
+Tables are declared with `@immich/sql-tools` decorators in `src/schema/tables/`, and a migration is generated from the difference between those declarations and a database that is at the current schema: `pnpm run build`, then `DB_URL=postgres://... pnpm run migrations:generate`. The generator writes `src/{timestamp}-Migration.ts`; move it into `src/schema/migrations/` under a descriptive name. To verify one, boot the compiled app once against a scratch database (`uri` in the environment) and check the schema.
 
 ### Adding a New Database Table
 
@@ -119,7 +119,7 @@ Nothing in `webhook.service.ts` or `schedule.service.ts` should change.
 
 The bot talks to Zulip through a typed `openapi-fetch` client, not an SDK.
 
-- **Generated types**: `src/generated/zulip.ts` is generated from Zulip's OpenAPI spec and must never be edited by hand; it is excluded from prettier and eslint. Regenerate it with `npm run zulip:types`. That script in `package.json` is the only place the Zulip release tag is pinned; bump it there when the server is upgraded, rerun the script and commit the output.
+- **Generated types**: `src/generated/zulip.ts` is generated from Zulip's OpenAPI spec and must never be edited by hand; it is excluded from prettier and eslint. Regenerate it with `pnpm run zulip:types`. That script in `package.json` is the only place the Zulip release tag is pinned; bump it there when the server is upgraded, rerun the script and commit the output.
 - **Transport**: `src/repositories/zulip.client.ts` builds a `Client<paths>` per identity (`createZulipClient`). Its rules, all covered by `zulip.client.spec.ts`:
   - Base URL is `${ZULIP_DOMAIN}/api/v1`; a realm ending in `/` or `/api` is normalised.
   - Every request body is sent `application/x-www-form-urlencoded`, which is what the spec declares for every endpoint we call (`POST /messages`, later `PATCH /messages/{id}` and `POST /register`). Strings go as they are; `number`, `boolean`, arrays and objects are `JSON.stringify`'d; `undefined` is omitted. Query strings follow the same rule, so an array such as `narrow` becomes one JSON value, never repeated keys. A parameter the spec declares as a JSON-encoded *string* (`narrow` and `message_ids` on `GET /messages` are typed `string`) is passed already stringified.
@@ -296,13 +296,13 @@ When a person approves a GitHub pull request, the bot marks it in its own expans
 ## Commands
 
 ```
-npm run build        # Build with nest
-npm run check        # TypeScript type check
-npm run lint         # ESLint
-npm run format       # Prettier check
-npm run test         # Vitest
-npm run check:all    # format + lint + check + test:cov
-npm run zulip:types  # Regenerate src/generated/zulip.ts from the pinned Zulip OpenAPI spec
+pnpm run build        # Build with nest
+pnpm run check        # TypeScript type check
+pnpm run lint         # ESLint
+pnpm run format       # Prettier check
+pnpm run test         # Vitest
+pnpm run check:all    # format + lint + check + test:cov
+pnpm run zulip:types  # Regenerate src/generated/zulip.ts from the pinned Zulip OpenAPI spec
 ```
 
 ## Key Files
@@ -328,7 +328,7 @@ npm run zulip:types  # Regenerate src/generated/zulip.ts from the pinned Zulip O
 - `src/services/scheduled-message.service.ts` - Scheduled message jobs and the per-platform `senders` table
 - `src/services/rss.service.ts` - RSS polling, post sanitising (`toRSSNotification`) and delivery through `notifyTarget`
 - `src/renderers/` - Per-platform `Notification` renderers (`discord`, `zulip`) and the shared accent palette
-- `src/generated/zulip.ts` - Generated Zulip API types (`npm run zulip:types`), never edited by hand
+- `src/generated/zulip.ts` - Generated Zulip API types (`pnpm run zulip:types`), never edited by hand
 - `src/repositories/zulip.client.ts` - Typed Zulip transport: form/JSON encoding, multipart, errors, 429 retry, timeout
 - `src/services/mirror.service.ts` - The Discord-Zulip dev mirror: routing, edits, deletions, moves, catch-up
 - `src/services/mirror-link.service.ts` - Mirror links and linked accounts: checks, rows, announcements, the identity codes

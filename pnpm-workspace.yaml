@@ -1,0 +1,6 @@
+overrides:
+  typescript: npm:@typescript/typescript6@^6.0.2
+
+allowBuilds:
+  '@scarf/scarf': false
+  '@swc/core': false

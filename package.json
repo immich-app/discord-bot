@@ -9,15 +9,15 @@
     "build": "nest build",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
-    "start": "npm run start:dev",
+    "start": "pnpm run start:dev",
     "nest": "nest",
     "start:dev": "nest start --watch --",
     "start:debug": "nest start --debug 9240 --watch --",
     "lint": "eslint \"src/**/*.ts\" --max-warnings 0",
-    "lint:fix": "npm run lint -- --fix",
+    "lint:fix": "pnpm run lint --fix",
     "check": "tsc --noEmit",
-    "check:code": "npm run format && npm run lint && npm run check",
-    "check:all": "npm run check:code && npm run test:cov",
+    "check:code": "pnpm run format && pnpm run lint && pnpm run check",
+    "check:all": "pnpm run check:code && pnpm run test:cov",
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:cov": "vitest --coverage",
@@ -33,6 +33,7 @@
     "@nestjs/platform-express": "^12.0.0",
     "@nestjs/schedule": "^12.0.0",
     "@nestjs/swagger": "^12.0.0",
+    "@octokit/graphql": "9.0.6",
     "@polar-sh/sdk": "^1.0.0",
     "@types/lodash": "^4.14.200",
     "@types/luxon": "^3.3.3",
@@ -63,7 +64,6 @@
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.0",
-    "@octokit/graphql": "9.0.6",
     "@octokit/webhooks": "^14.2.0",
     "@swc/core": "^1.7.0",
     "@types/cors": "^2.8.17",
@@ -84,11 +84,8 @@
     "unplugin-swc": "^2.0.0",
     "vitest": "^5.0.0"
   },
-  "overrides": {
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
-  },
   "engines": {
-    "node": ">=16.0.0",
-    "npm": ">=7.0.0"
-  }
+    "pnpm": ">=10.0.0"
+  },
+  "packageManager": "pnpm@12.30.1"
 }
